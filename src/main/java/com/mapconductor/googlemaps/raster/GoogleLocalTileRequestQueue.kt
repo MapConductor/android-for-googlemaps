@@ -13,7 +13,9 @@ internal class GoogleLocalTileRequestQueue(
     private val render: (String, () -> Boolean) -> ByteArray?,
 ) {
     @InternalMapConductorApi
-    private class Job(val zoom: Int) {
+    private class Job(
+        val zoom: Int,
+    ) {
         val cancelled = AtomicBoolean(false)
     }
 
@@ -52,7 +54,10 @@ internal class GoogleLocalTileRequestQueue(
         }
     }
 
-    fun renderTile(url: String, tileZoom: Int): ByteArray? {
+    fun renderTile(
+        url: String,
+        tileZoom: Int,
+    ): ByteArray? {
         val job = Job(tileZoom)
         lock.withLock {
             if (closed || zoom?.let { abs(tileZoom - it) > 1.5 } == true) return null
@@ -69,7 +74,9 @@ internal class GoogleLocalTileRequestQueue(
                     if (current != null && next != null) {
                         val closest = abs(next.zoom - current)
                         for (running in active) {
-                            if (abs(running.zoom - current) > closest + 0.25 && running.cancelled.compareAndSet(false, true)) {
+                            if (abs(running.zoom - current) > closest + 0.25 &&
+                                running.cancelled.compareAndSet(false, true)
+                            ) {
                                 retryAfterZoom.set(true)
                             }
                         }

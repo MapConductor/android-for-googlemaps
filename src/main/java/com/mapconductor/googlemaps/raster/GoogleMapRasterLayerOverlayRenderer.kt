@@ -5,10 +5,10 @@ import com.google.android.gms.maps.model.TileOverlay
 import com.google.android.gms.maps.model.TileOverlayOptions
 import com.google.android.gms.maps.model.TileProvider
 import com.google.android.gms.maps.model.TileProvider.NO_TILE
+import com.mapconductor.core.circle.CIRCLE_TILE_LAYER_ID
 import com.mapconductor.core.controller.OverlayKind
 import com.mapconductor.core.controller.OverlayStacking
 import com.mapconductor.core.polygon.POLYGON_TILE_LAYER_ID
-import com.mapconductor.core.circle.CIRCLE_TILE_LAYER_ID
 import com.mapconductor.core.polyline.POLYLINE_TILE_LAYER_ID
 import com.mapconductor.core.raster.RasterLayerEntityInterface
 import com.mapconductor.core.raster.RasterLayerOverlayRendererInterface
@@ -215,13 +215,17 @@ class GoogleMapRasterLayerOverlayRenderer(
         // Only this registry's local routes bypass HTTP. Remote raster
         // sources retain their headers, user agent and OkHttp behaviour.
         val server = if (tileSpec.template.startsWith("http://127.0.0.1:")) TileServerRegistry.get() else null
-        val requests = if (server != null && tileSpec.template.startsWith("${server.baseUrl}/tiles/")) {
-            GoogleLocalTileRequestQueue { url, cancelled -> server.renderLocalTile(url, cancelled) }.also {
-                it.updateZoom(holder.map.cameraPosition.zoom.toDouble())
+        val requests =
+            if (server != null && tileSpec.template.startsWith("${server.baseUrl}/tiles/")) {
+                GoogleLocalTileRequestQueue { url, cancelled -> server.renderLocalTile(url, cancelled) }.also {
+                    it.updateZoom(
+                        holder.map.cameraPosition.zoom
+                            .toDouble(),
+                    )
+                }
+            } else {
+                null
             }
-        } else {
-            null
-        }
         val activity = AtomicLong(0L)
         val provider =
             object : TileProvider {
@@ -253,11 +257,12 @@ class GoogleMapRasterLayerOverlayRenderer(
                         // cache a permanent hole when this zoom is revisited.
                         val bytes = runCatching { requests.renderTile(url, zoom) }.getOrNull() ?: return null
                         activity.set(SystemClock.elapsedRealtime())
-                        val rendered = if (state.debug) {
-                            addDebugOverlay(bytes, tileSpec.tileSize, x, schemeY, zoom, tileSpec.scheme)
-                        } else {
-                            bytes
-                        }
+                        val rendered =
+                            if (state.debug) {
+                                addDebugOverlay(bytes, tileSpec.tileSize, x, schemeY, zoom, tileSpec.scheme)
+                            } else {
+                                bytes
+                            }
                         return Tile(tileSpec.tileSize, tileSpec.tileSize, rendered)
                     }
 
