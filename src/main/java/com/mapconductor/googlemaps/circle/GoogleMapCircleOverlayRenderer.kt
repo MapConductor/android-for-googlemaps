@@ -39,7 +39,10 @@ class GoogleMapCircleOverlayRenderer(
                     .fillColor(state.fillColor.toArgb())
                     .clickable(false)
                     .geodesic(state.geodesic)
-                    .zIndex(OverlayStacking.flatZIndex(OverlayKind.Circle, state.zIndex ?: calculateZIndex(state.center)))
+                    .zIndex(
+                        OverlayStacking
+                            .flatZIndex(OverlayKind.Circle, state.zIndex ?: calculateZIndex(state.center)),
+                    )
             holder.map.addPolygon(options).also {
                 it.tag = state.id
             }

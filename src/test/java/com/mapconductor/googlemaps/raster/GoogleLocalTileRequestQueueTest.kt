@@ -15,7 +15,12 @@ class GoogleLocalTileRequestQueueTest {
     fun obsoletePendingRequestsReturnBeforeTheActiveRenderFinishes() {
         val entered = CountDownLatch(1)
         val release = CountDownLatch(1)
-        val queue = GoogleLocalTileRequestQueue(width = 1) { _, _ -> entered.countDown(); release.await(); byteArrayOf(1) }
+        val queue =
+            GoogleLocalTileRequestQueue(width = 1) { _, _ ->
+                entered.countDown()
+                release.await()
+                byteArrayOf(1)
+            }
         val workers = Executors.newFixedThreadPool(2)
         try {
             queue.updateZoom(12.0)
@@ -31,20 +36,23 @@ class GoogleLocalTileRequestQueueTest {
             release.countDown()
             assertNull(owner.get(1, TimeUnit.SECONDS))
         } finally {
-            release.countDown(); queue.close(); workers.shutdownNow()
+            release.countDown()
+            queue.close()
+            workers.shutdownNow()
         }
     }
 
     @Test
     fun currentZoomPreemptsAnAdjacentFallbackWhenEverySlotIsOccupied() {
         val entered = CountDownLatch(1)
-        val queue = GoogleLocalTileRequestQueue(width = 1) { url, cancelled ->
-            if (url == "fallback") {
-                entered.countDown()
-                while (!cancelled()) Thread.sleep(1)
+        val queue =
+            GoogleLocalTileRequestQueue(width = 1) { url, cancelled ->
+                if (url == "fallback") {
+                    entered.countDown()
+                    while (!cancelled()) Thread.sleep(1)
+                }
+                url.toByteArray()
             }
-            url.toByteArray()
-        }
         val workers = Executors.newFixedThreadPool(2)
         try {
             queue.updateZoom(12.0)
@@ -54,7 +62,8 @@ class GoogleLocalTileRequestQueueTest {
             assertEquals("current", current.get(1, TimeUnit.SECONDS)!!.decodeToString())
             assertNull(fallback.get(1, TimeUnit.SECONDS))
         } finally {
-            queue.close(); workers.shutdownNow()
+            queue.close()
+            workers.shutdownNow()
         }
     }
 
@@ -62,30 +71,43 @@ class GoogleLocalTileRequestQueueTest {
     fun concurrentSdkCallbacksRemainBoundedAndKeepTheirCoordinates() {
         val active = AtomicInteger()
         val peak = AtomicInteger()
-        val queue = GoogleLocalTileRequestQueue(width = 3) { url, _ ->
-            peak.accumulateAndGet(active.incrementAndGet(), ::maxOf)
-            try { Thread.sleep(2); url.toByteArray() } finally { active.decrementAndGet() }
-        }
+        val queue =
+            GoogleLocalTileRequestQueue(width = 3) { url, _ ->
+                peak.accumulateAndGet(active.incrementAndGet(), ::maxOf)
+                try {
+                    Thread.sleep(2)
+                    url.toByteArray()
+                } finally {
+                    active.decrementAndGet()
+                }
+            }
         val workers = Executors.newFixedThreadPool(16)
         try {
             queue.updateZoom(12.0)
             val results = (0 until 200).map { id -> workers.submit<ByteArray?> { queue.renderTile("12/$id/1612", 12) } }
-            results.forEachIndexed { id, result -> assertEquals("12/$id/1612", result.get(5, TimeUnit.SECONDS)!!.decodeToString()) }
+            results.forEachIndexed {
+                id,
+                result,
+                ->
+                assertEquals("12/$id/1612", result.get(5, TimeUnit.SECONDS)!!.decodeToString())
+            }
             assertTrue(peak.get() in 1..3)
             assertEquals(0, active.get())
         } finally {
-            queue.close(); workers.shutdownNow()
+            queue.close()
+            workers.shutdownNow()
         }
     }
 
     @Test
     fun removingTheLayerRejectsNewRequestsAndCancelsTheActiveOne() {
         val entered = CountDownLatch(1)
-        val queue = GoogleLocalTileRequestQueue { _, cancelled ->
-            entered.countDown()
-            while (!cancelled()) Thread.sleep(1)
-            byteArrayOf(1)
-        }
+        val queue =
+            GoogleLocalTileRequestQueue { _, cancelled ->
+                entered.countDown()
+                while (!cancelled()) Thread.sleep(1)
+                byteArrayOf(1)
+            }
         val worker = Executors.newSingleThreadExecutor()
         try {
             val running = worker.submit<ByteArray?> { queue.renderTile("active", 12) }
@@ -94,7 +116,8 @@ class GoogleLocalTileRequestQueueTest {
             assertNull(running.get(1, TimeUnit.SECONDS))
             assertNull(queue.renderTile("after-close", 12))
         } finally {
-            queue.close(); worker.shutdownNow()
+            queue.close()
+            worker.shutdownNow()
         }
     }
 }
