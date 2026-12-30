@@ -121,6 +121,7 @@ public interface com.mapconductor.googlemaps.GoogleMapViewControllerInterface ex
 public final class com.mapconductor.googlemaps.GoogleMapViewControllerInterface$DefaultImpls {
   public static void setCameraRestriction(com.mapconductor.googlemaps.GoogleMapViewControllerInterface, com.mapconductor.core.map.CameraRestriction);
   public static void applyUISettings(com.mapconductor.googlemaps.GoogleMapViewControllerInterface, com.mapconductor.core.map.MapUISettings);
+  public static kotlin.jvm.functions.Function0<kotlin.Unit> addMapClickObserver(com.mapconductor.googlemaps.GoogleMapViewControllerInterface, kotlin.jvm.functions.Function1<? super com.mapconductor.core.features.GeoPoint, kotlin.Unit>);
   public static void setMarkerAnimationOverlayHost(com.mapconductor.googlemaps.GoogleMapViewControllerInterface, com.mapconductor.core.marker.MarkerAnimationOverlayHost);
 }
 public final class com.mapconductor.googlemaps.GoogleMapViewControllerInterfaceKt {
